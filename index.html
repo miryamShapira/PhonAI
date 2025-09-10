@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="he">
+
+<head>
+ <meta charset="UTF-8">
+ <title>Voice Chat</title>
+</head>
+
+<body>
+ <h1>צ'אט קולי עם GPT</h1>
+ <button id="recordBtn">התחל הקלטה</button>
+ <button id="stopBtn" disabled>סיים הקלטה</button>
+ <button id="playBtn" disabled>השמע הקלטה</button>
+
+ <h3>תשובת GPT:</h3>
+ <audio id="audioReply" controls></audio>
+
+ <script>
+  let mediaRecorder;
+  let audioChunks = [];
+  let userAudioBlob = null;
+
+  const recordBtn = document.getElementById("recordBtn");
+  const stopBtn = document.getElementById("stopBtn");
+  const playBtn = document.getElementById("playBtn");
+  const audioReply = document.getElementById("audioReply");
+
+  recordBtn.addEventListener("click", async () => {
+   const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+   mediaRecorder = new MediaRecorder(stream);
+   audioChunks = [];
+
+   mediaRecorder.ondataavailable = e => {
+    audioChunks.push(e.data);
+   };
+
+   mediaRecorder.onstop = async () => {
+    userAudioBlob = new Blob(audioChunks, { type: "audio/webm" });
+    playBtn.disabled = false; // עכשיו אפשר לנגן את ההקלטה
+
+
+    const formData = new FormData();
+    formData.append("audio", userAudioBlob, "recording.webm");
+
+    try {
+     const response = await fetch("http://localhost:3000/voice", {
+      method: "POST",
+      body: formData
+     });
+
+     if (!response.ok) {
+      const text = await response.text();
+      throw new Error("שגיאת שרת: " + text);
+     }
+
+     const audioBuffer = await response.arrayBuffer();
+     const blob = new Blob([audioBuffer], { type: "audio/mpeg" });
+     audioReply.src = URL.createObjectURL(blob);
+     audioReply.play();
+    } catch (err) {
+     console.error(err);
+     alert("שגיאה בשליחת ההקלטה: " + err.message);
+    }
+   };
+
+   mediaRecorder.start();
+   recordBtn.disabled = true;
+   stopBtn.disabled = false;
+   playBtn.disabled = true;
+  });
+
+  stopBtn.addEventListener("click", () => {
+   mediaRecorder.stop();
+   recordBtn.disabled = false;
+   stopBtn.disabled = true;
+  });
+
+  playBtn.addEventListener("click", () => {
+   if (userAudioBlob) {
+    const audioURL = URL.createObjectURL(userAudioBlob);
+    const audio = new Audio(audioURL);
+    audio.play();
+   }
+  });
+ </script>
+</body>
+
+</html>

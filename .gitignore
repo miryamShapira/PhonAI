@@ -1,0 +1,19 @@
+# Node modules
+node_modules/
+
+# Build folders
+dist/
+build/
+
+# Logs
+*.log
+
+# Environment variables
+.env
+
+# OS-specific files
+.DS_Store
+Thumbs.db
+
+# Uploads folder (קבצים שהמשתמש מעלה)
+uploads/
